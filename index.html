@@ -62,7 +62,7 @@ button{border:0;border-radius:10px;padding:11px 14px;background:var(--g);color:w
 </section>
 <section class="panel">
 <h2>Actuele folders en aanbiedingen</h2>
-<p class="muted">Bekijk folders of zoek productaanbiedingen via de gekoppelde server.</p>
+<p class="muted">Zoek actuele productaanbiedingen. De resultaten worden op actieprijs gesorteerd; vergelijk wel dezelfde verpakking en inhoud.</p>
 <div class="row mobile"><a href="https://eerste.nl/" target="_blank" rel="noopener"><button class="secondary">Bekijk folders</button></a><input id="dealQuery" placeholder="Zoek aanbieding, bijv. koffie"><button id="searchDeals">Zoek</button></div>
 <p id="dealStatus" class="muted" aria-live="polite"></p><div id="dealResults"></div>
 </section>
@@ -149,8 +149,14 @@ document.querySelector("#searchDeals").onclick=async()=>{
  status.textContent="Aanbiedingen ophalen…";
  try{const r=await fetch("/api/deals?q="+encodeURIComponent(q)),d=await r.json();if(!r.ok)throw Error(d.error||"API-fout");const rows=(d.results||[]).filter(x=>x.promotion_status==="active");
  status.textContent=rows.length?`${rows.length} actuele aanbiedingen gevonden via ${d.source}.`:"Geen actuele aanbiedingen gevonden. Probeer een andere zoekterm.";
- const retailerNames={"albert-heijn":"Albert Heijn","albert_heijn":"Albert Heijn","jumbo":"Jumbo","lidl":"Lidl","aldi":"Aldi","plus":"PLUS","dirk":"Dirk"};
- out.innerHTML=rows.map(x=>{const retailer=retailerNames[x.retailer]||String(x.retailer||"Supermarkt");const until=x.valid_until?` · geldig t/m ${esc(String(x.valid_until).slice(0,10))}`:"";const was=Number(x.original_price)>Number(x.price)?` <span class="prices">(was ${euro(x.original_price)})</span>`:"";const pct=Number(x.savings_percentage)>0?` · ${Math.round(x.savings_percentage)}% korting`:"";return `<div class="item"><div><strong>${esc(x.name||"Product")}</strong><div class="prices">${esc(retailer)}${until}</div><div class="best">${euro(x.price)}${was}${pct}</div></div></div>`}).join("");
+ const retailerLabel=value=>{
+  const raw=String(value||"").trim().toLowerCase().replace(/[ -]+/g,"_");
+  const names={"albert_heijn":"Albert Heijn","ah":"Albert Heijn","jumbo":"Jumbo","lidl":"Lidl","aldi":"Aldi","plus":"PLUS","dirk":"Dirk"};
+  return names[raw]||String(value||"Supermarkt").replace(/[_-]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
+ };
+ rows.sort((a,b)=>(Number(a.price)||Number.POSITIVE_INFINITY)-(Number(b.price)||Number.POSITIVE_INFINITY));
+ status.textContent=rows.length?`${rows.length} actuele aanbiedingen gevonden via ${d.source}; gesorteerd op laagste actieprijs.`:"Geen actuele aanbiedingen gevonden. Probeer een andere zoekterm.";
+ out.innerHTML=rows.map(x=>{const retailer=retailerLabel(x.retailer);const until=x.valid_until?` · geldig t/m ${esc(String(x.valid_until).slice(0,10))}`:"";const was=Number(x.original_price)>Number(x.price)?` <span class="prices">(was ${euro(x.original_price)})</span>`:"";const pct=Number(x.savings_percentage)>0?` · ${Math.round(x.savings_percentage)}% korting`:"";return `<div class="item"><div><strong>${esc(x.name||"Product")}</strong><div class="prices">${esc(retailer)}${until}</div><div class="best">${euro(x.price)}${was}${pct}</div></div></div>`}).join("");
  }catch(e){status.textContent=e.message+" Start de meegeleverde server; open niet rechtstreeks als HTML-bestand."}
 };
 render();
