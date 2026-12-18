@@ -1,12 +1,13 @@
-# Slim Winkelen v7
+# Slim Winkelen v8
 
-- Actuele aanbiedingen via PrijsProfeet.
-- Winkelnaamweergave opgeschoond (bijv. `albert_heijn` wordt Albert Heijn).
-- Aanbiedingen gesorteerd op laagste actieprijs.
-- Resultaten zijn afzonderlijke acties; controleer productvariant, inhoud en filiaal voordat je prijzen vergelijkt.
-- Geen fictieve reguliere schapprijzen of mandtotalen.
+- Boodschappenlijst wordt automatisch opgeslagen in de lokale browseropslag (`localStorage`) op dit apparaat.
+- Aangevinkte producten, namen en barcodes blijven bewaard bij opnieuw openen op hetzelfde apparaat en in dezelfde browser.
+- De lijst synchroniseert niet automatisch tussen verschillende telefoons/computers.
+- Supermarktlabels worden genormaliseerd, waaronder `albert_heijn` -> `Albert Heijn`.
+- Aanbiedingen blijven gesorteerd op laagste actieprijs; vergelijk alleen identieke productvarianten/verpakkingen.
+- Service worker gebruikt netwerk-eerst voor pagina's en een nieuwe cacheversie om oude schermen te verversen.
 
 ## Render
-Upload de bestanden naar de hoofdmap van de GitHub-repository. Render deployt automatisch bij een commit op `main`.
+Upload alle bestanden naar de hoofdmap van de GitHub-repository.
 Build: `npm install`
 Start: `npm start`

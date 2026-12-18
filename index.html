@@ -69,12 +69,22 @@ button{border:0;border-radius:10px;padding:11px 14px;background:var(--g);color:w
 <section class="notice">Aanbiedingen via <a href="https://www.prijsprofeet.nl" target="_blank" rel="noopener">PrijsProfeet</a>. De gratis databron bevat aanbiedingen en geen volledig assortiment of alle reguliere schapprijzen. Prijzen kunnen per filiaal of winkel afwijken. Productherkenning gebruikt Open Food Facts; prijzen worden niet uit de barcode afgeleid.</section>
 </main>
 <script>
-let products=[];
+const STORAGE_KEY="slim-winkelen-shopping-list-v1";
+function loadProducts(){
+ try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(saved)?saved:[]}
+ catch{return []}
+}
+let products=loadProducts();
+function saveProducts(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(products))}
+ catch(e){console.warn("Boodschappenlijst kon niet lokaal worden bewaard",e)}
+}
 const euro=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(Number(n)||0);
 function combo(){return null}
 function high(){return null}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
+ saveProducts();
  document.querySelector("#bestTotal").textContent="—";
  document.querySelector("#saving").textContent="Niet berekend";
  document.querySelector("#count").textContent=products.length;
@@ -150,10 +160,10 @@ document.querySelector("#searchDeals").onclick=async()=>{
  try{const r=await fetch("/api/deals?q="+encodeURIComponent(q)),d=await r.json();if(!r.ok)throw Error(d.error||"API-fout");const rows=(d.results||[]).filter(x=>x.promotion_status==="active");
  status.textContent=rows.length?`${rows.length} actuele aanbiedingen gevonden via ${d.source}.`:"Geen actuele aanbiedingen gevonden. Probeer een andere zoekterm.";
  const retailerLabel=value=>{
-  const raw=String(value||"").trim().toLowerCase().replace(/[ -]+/g,"_");
-  const names={"albert_heijn":"Albert Heijn","ah":"Albert Heijn","jumbo":"Jumbo","lidl":"Lidl","aldi":"Aldi","plus":"PLUS","dirk":"Dirk"};
-  return names[raw]||String(value||"Supermarkt").replace(/[_-]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
- };
+  const raw=String(value||"").trim().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+  const names={"albert_heijn":"Albert Heijn","albertheijn":"Albert Heijn","ah":"Albert Heijn","jumbo":"Jumbo","lidl":"Lidl","aldi":"Aldi","plus":"PLUS","plus_supermarkt":"PLUS","dirk":"Dirk","dirk_van_den_broek":"Dirk"};
+  return names[raw]||String(value||"Supermarkt").trim().replace(/[_-]+/g," ").replace(/\\b[a-z]/g,c=>c.toUpperCase());
+ }
  rows.sort((a,b)=>(Number(a.price)||Number.POSITIVE_INFINITY)-(Number(b.price)||Number.POSITIVE_INFINITY));
  status.textContent=rows.length?`${rows.length} actuele aanbiedingen gevonden via ${d.source}; gesorteerd op laagste actieprijs.`:"Geen actuele aanbiedingen gevonden. Probeer een andere zoekterm.";
  out.innerHTML=rows.map(x=>{const retailer=retailerLabel(x.retailer);const until=x.valid_until?` · geldig t/m ${esc(String(x.valid_until).slice(0,10))}`:"";const was=Number(x.original_price)>Number(x.price)?` <span class="prices">(was ${euro(x.original_price)})</span>`:"";const pct=Number(x.savings_percentage)>0?` · ${Math.round(x.savings_percentage)}% korting`:"";return `<div class="item"><div><strong>${esc(x.name||"Product")}</strong><div class="prices">${esc(retailer)}${until}</div><div class="best">${euro(x.price)}${was}${pct}</div></div></div>`}).join("");
