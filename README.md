@@ -1,32 +1,23 @@
-# Slim Winkelen — online zetten
+# Slim Winkelen v6
 
-## Gratis proefhosting via Render
-Deze projectmap is geschikt gemaakt voor een gratis Render Web Service. Render geeft na publicatie een adres zoals `https://slim-winkelen.onrender.com`.
+## Live aanbiedingen
+- Zoekt actuele aanbiedingen via de gratis PrijsProfeet REST API.
+- Alleen aanbiedingen met status `active` worden getoond; aanbiedingen die volgende week starten of al verlopen zijn worden niet als actueel gepresenteerd.
+- Vermeldt PrijsProfeet als databron, zoals vereist op het gratis plan.
+- De boodschappenlijst gebruikt geen verzonnen voorbeeldprijzen meer.
 
-### Wat je nodig hebt
-- Een gratis GitHub-account.
-- Een gratis Render-account.
-- De ZIP van dit project.
+## Belangrijke beperking
+De gratis API levert zoekresultaten en aanbiedingen, maar geen volledig assortiment met alle reguliere schapprijzen. Daardoor kan deze versie nog geen betrouwbare goedkoopste totaalmand per supermarkt berekenen. Exacte cross-retailer EAN-matching en volledige schapprijzen zijn Pro-functies bij PrijsProfeet. Prijzen kunnen per filiaal afwijken.
 
-### Stappen
-1. Download en pak `slim_winkelen_online_klaar.zip` uit.
-2. Maak op GitHub een nieuw repository aan met de naam `slim-winkelen`.
-3. Upload de bestanden en mappen uit de map `slim_winkelen_v5` naar de hoofdmap van dat repository. Upload dus niet de bovenliggende map als extra map.
-4. Maak een gratis account op Render en koppel GitHub.
-5. Kies in Render **New → Blueprint** en selecteer het repository `slim-winkelen`.
-6. Render leest `render.yaml`. Controleer dat het plan **Free** is en bevestig de aanmaak.
-7. Wacht tot de status **Live** is. Open daarna het `onrender.com`-adres dat Render toont.
-
-### Belangrijk
-- Render Free is bedoeld voor prototypes en tests. De server gaat na 15 minuten zonder verkeer slapen; de eerste opening daarna kan ongeveer een minuut duren.
-- Dit project heeft nog geen account- of cloudopslag voor persoonlijke boodschappenlijsten. Bewaar dus geen gevoelige gegevens.
-- Voorbeeldprijzen in de app zijn fictief. Live aanbiedingen zijn afhankelijk van de externe PrijsProfeet-bron en eventuele API-toegang.
-- Een online adres is nog geen APK en publiceert de app niet automatisch in de Play Store.
-- Voeg geen API-sleutels toe aan GitHub. Als PrijsProfeet een sleutel vereist, stel die later in via Render → Environment.
+## Deploy op Render
+Deze versie vervangt de vorige bestanden in dezelfde GitHub-repository. Render zal daarna automatisch opnieuw deployen.
+- Build command: `npm install`
+- Start command: `npm start`
+- Gratis instance: `$0/month`
 
 ## Lokaal starten
 Vereist Node.js 20+:
 ```bash
 npm start
 ```
-Open `http://localhost:3000`. De healthcheck staat op `/health`.
+Open `http://localhost:3000`.

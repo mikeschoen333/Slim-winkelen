@@ -17,8 +17,8 @@ http.createServer(async(req,res)=>{
   const q=(u.searchParams.get("q")||"").trim();
   if(q.length<2||q.length>80){res.writeHead(400,{"content-type":"application/json"});return res.end(JSON.stringify({error:"Zoekterm moet 2–80 tekens bevatten."}))}
   try{
-   const api=new URL(BASE+"/search");api.searchParams.set("q",q);api.searchParams.set("page_size","40");
-   const h={"accept":"application/json","user-agent":"SlimWinkelen/1.0"};
+   const api=new URL(BASE+"/search");api.searchParams.set("q",q);api.searchParams.set("page_size","40");api.searchParams.set("current_only","true");
+   const h={"accept":"application/json","user-agent":"SlimWinkelen/1.1 (+https://slim-winkelen.onrender.com)"};
    if(process.env.PRIJSPROFEET_API_KEY)h["X-API-Key"]=process.env.PRIJSPROFEET_API_KEY;
    const upstream=await fetch(api,{headers:h,signal:AbortSignal.timeout(15000)}),body=await upstream.text();
    if(!upstream.ok){res.writeHead(upstream.status,{"content-type":"application/json"});return res.end(JSON.stringify({error:`Aanbiedingenbron antwoordde met status ${upstream.status}.`}))}

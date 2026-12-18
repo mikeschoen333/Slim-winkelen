@@ -22,8 +22,8 @@ button{border:0;border-radius:10px;padding:11px 14px;background:var(--g);color:w
 <header><h1>🛒 Slim Winkelen</h1><p class="sub">Slim vergelijken. Minder betalen. Meer besparen.</p></header>
 <main>
 <section class="stats">
-<div class="stat"><small>Goedkoopste mandje*</small><strong id="bestTotal">€ 0,00</strong></div>
-<div class="stat"><small>Mogelijke besparing*</small><strong id="saving">€ 0,00</strong></div>
+<div class="stat"><small>Actuele aanbiedingen gevonden</small><strong id="bestTotal">—</strong></div>
+<div class="stat"><small>Mandprijs</small><strong id="saving">Niet berekend</strong></div>
 <div class="stat"><small>Producten op lijst</small><strong id="count">0</strong></div>
 </section>
 <section class="panel">
@@ -46,12 +46,12 @@ button{border:0;border-radius:10px;padding:11px 14px;background:var(--g);color:w
 </div>
 <div id="compareTab" hidden>
 <h2>Prijsvergelijking</h2><div id="storeTotals"></div>
-<p class="muted">De combinatie kiest de laagste voorbeeldprijs per product, exclusief extra reistijd en reiskosten.</p>
+<p class="muted">De gratis databron toont actuele aanbiedingen. Dit is nog geen volledige prijsvergelijking van alle reguliere schapprijzen. Zoek per product naar aanbiedingen die vandaag lopen.</p>
 </div>
 <div id="reportTab" hidden>
 <h2>Mijn besparingsrapport</h2>
 <div id="reportSummary"></div>
-<p class="muted">Dit rapport gebruikt de prijzen die in deze demo bij je producten staan. Bewaar of deel het overzicht via de knop hieronder.</p>
+<p class="muted">Dit rapport bevat je boodschappenlijst. Er wordt geen besparing berekend zolang er geen volledige reguliere winkelprijzen beschikbaar zijn.</p>
 <button id="downloadReport" class="secondary">Download rapport (.txt)</button>
 </div>
 </section>
@@ -66,35 +66,28 @@ button{border:0;border-radius:10px;padding:11px 14px;background:var(--g);color:w
 <div class="row mobile"><a href="https://eerste.nl/" target="_blank" rel="noopener"><button class="secondary">Bekijk folders</button></a><input id="dealQuery" placeholder="Zoek aanbieding, bijv. koffie"><button id="searchDeals">Zoek</button></div>
 <p id="dealStatus" class="muted" aria-live="polite"></p><div id="dealResults"></div>
 </section>
-<section class="notice">* Voorbeeldprijzen zijn fictief totdat een echte winkelprijsfeed is aangesloten. Productherkenning gebruikt Open Food Facts; dekking en productgegevens kunnen verschillen. Prijzen worden niet uit de barcode afgeleid.</section>
+<section class="notice">Aanbiedingen via <a href="https://www.prijsprofeet.nl" target="_blank" rel="noopener">PrijsProfeet</a>. De gratis databron bevat aanbiedingen en geen volledig assortiment of alle reguliere schapprijzen. Prijzen kunnen per filiaal of winkel afwijken. Productherkenning gebruikt Open Food Facts; prijzen worden niet uit de barcode afgeleid.</section>
 </main>
 <script>
-const stores=[{key:"ah",name:"Albert Heijn"},{key:"jumbo",name:"Jumbo"},{key:"lidl",name:"Lidl"}];
-let products=[
-{id:1,name:"Melk 1 liter",barcode:"",ah:1.39,jumbo:1.29,lidl:1.09,done:false},
-{id:2,name:"Brood",barcode:"",ah:2.19,jumbo:1.99,lidl:1.79,done:false},
-{id:3,name:"Eieren 10 stuks",barcode:"",ah:3.29,jumbo:2.99,lidl:2.79,done:false},
-{id:4,name:"Kaas 400 gram",barcode:"",ah:4.49,jumbo:4.29,lidl:3.99,done:false}
-];
-const euro=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(n);
-const totals=()=>Object.fromEntries(stores.map(s=>[s.key,products.reduce((a,p)=>a+p[s.key],0)]));
-const combo=()=>products.reduce((a,p)=>a+Math.min(p.ah,p.jumbo,p.lidl),0);
-const high=()=>products.reduce((a,p)=>a+Math.max(p.ah,p.jumbo,p.lidl),0);
+let products=[];
+const euro=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(Number(n)||0);
+function combo(){return null}
+function high(){return null}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function render(){
- document.querySelector("#bestTotal").textContent=euro(combo());
- document.querySelector("#saving").textContent=euro(Math.max(0,high()-combo()));
+ document.querySelector("#bestTotal").textContent="—";
+ document.querySelector("#saving").textContent="Niet berekend";
  document.querySelector("#count").textContent=products.length;
- document.querySelector("#items").innerHTML=products.length?products.map(p=>`<div class="item"><div><label class="check"><input type="checkbox" data-done="${p.id}" ${p.done?"checked":""}><strong>${esc(p.name)}</strong></label><div class="prices">AH ${euro(p.ah)} · Jumbo ${euro(p.jumbo)} · Lidl ${euro(p.lidl)}</div><div class="best">Goedkoopst: ${euro(Math.min(p.ah,p.jumbo,p.lidl))}</div>${p.barcode?`<div class="prices">Barcode: ${esc(p.barcode)}</div>`:""}</div><button class="danger" data-remove="${p.id}">Verwijder</button></div>`).join(""):'<p class="muted">Je lijst is leeg.</p>';
- document.querySelector("#storeTotals").innerHTML=stores.map(s=>`<div class="item"><strong>${s.name}</strong><strong>${euro(totals()[s.key])}</strong></div>`).join("")+`<div class="item"><strong>Goedkoopste combinatie</strong><strong class="best">${euro(combo())}</strong></div>`;
- const completed=products.filter(p=>p.done).length;
- document.querySelector("#reportSummary").innerHTML=`<div class="stats"><div class="stat"><small>Totaal bij AH*</small><strong>${euro(totals().ah)}</strong></div><div class="stat"><small>Goedkoopste combinatie*</small><strong>${euro(combo())}</strong></div><div class="stat"><small>Verschil met duurste mandje*</small><strong>${euro(Math.max(0,high()-combo()))}</strong></div></div><p>Producten: ${products.length} · Afgevinkt: ${completed}</p>`;
+ document.querySelector("#items").innerHTML=products.length?products.map(p=>`<div class="item"><div><label class="check"><input type="checkbox" data-done="${p.id}" ${p.done?"checked":""}><strong>${esc(p.name)}</strong></label>${p.barcode?`<div class="prices">Barcode: ${esc(p.barcode)}</div>`:""}<div class="prices">Nog geen volledige actuele schapprijs beschikbaar.</div></div><div><button class="secondary" data-search-deal="${esc(p.name)}">Zoek acties</button><button class="danger" data-remove="${p.id}">Verwijder</button></div></div>`).join(""):'<p class="muted">Je lijst is leeg. Voeg hierboven je eerste product toe.</p>';
+ document.querySelector("#storeTotals").innerHTML='<p class="muted">Er worden geen fictieve mandtotalen getoond. Gebruik “Zoek acties” bij een product of zoek onderaan naar een aanbieding.</p>';
+ document.querySelector("#reportSummary").innerHTML=`<p>Producten: ${products.length} · Afgevinkt: ${products.filter(p=>p.done).length}</p>`;
  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{products=products.filter(p=>p.id!==Number(b.dataset.remove));render()});
  document.querySelectorAll("[data-done]").forEach(b=>b.onchange=()=>{const p=products.find(x=>x.id===Number(b.dataset.done));if(p)p.done=b.checked;render()});
+ document.querySelectorAll("[data-search-deal]").forEach(b=>b.onclick=()=>{document.querySelector("#dealQuery").value=b.dataset.searchDeal;document.querySelector("#searchDeals").click();document.querySelector("#dealQuery").scrollIntoView({behavior:"smooth",block:"center"})});
 }
 function addProduct(name,barcode=""){
  if(!name)return;
- products.push({id:Date.now()+Math.floor(Math.random()*1000),name,barcode,ah:2.49,jumbo:2.29,lidl:1.99,done:false});
+ products.push({id:Date.now()+Math.floor(Math.random()*1000),name,barcode,done:false});
  render();
 }
 document.querySelector("#addProduct").onclick=()=>{const e=document.querySelector("#newProduct");addProduct(e.value.trim());e.value=""};
@@ -133,8 +126,8 @@ async function lookupBarcode(code){
 document.querySelector("#lookupBarcode").onclick=()=>lookupBarcode(document.querySelector("#barcodeInput").value.trim());
 document.querySelector("#barcodeInput").addEventListener("keydown",e=>{if(e.key==="Enter")document.querySelector("#lookupBarcode").click()});
 document.querySelector("#downloadReport").onclick=()=>{
- const lines=["Slim Winkelen - besparingsrapport","Datum: "+new Date().toLocaleDateString("nl-NL"),"",...products.map(p=>`${p.name}: AH ${euro(p.ah)}, Jumbo ${euro(p.jumbo)}, Lidl ${euro(p.lidl)}; goedkoopst ${euro(Math.min(p.ah,p.jumbo,p.lidl))}`),"",`Totaal AH: ${euro(totals().ah)}`,`Totaal Jumbo: ${euro(totals().jumbo)}`,`Totaal Lidl: ${euro(totals().lidl)}`,`Goedkoopste combinatie: ${euro(combo())}`,`Potentieel verschil t.o.v. duurste mandje: ${euro(Math.max(0,high()-combo()))}`,"","Let op: voorbeeldprijzen, geen actuele winkeloffertes."];
- const a=document.createElement("a"),url=URL.createObjectURL(new Blob([lines.join("\\n")],{type:"text/plain;charset=utf-8"}));a.href=url;a.download="slim-winkelen-rapport.txt";a.click();URL.revokeObjectURL(url);
+ const lines=["Slim Winkelen - boodschappenlijst","Datum: "+new Date().toLocaleDateString("nl-NL"),"","Producten:",...products.map(p=>"- "+p.name+(p.barcode?" (EAN "+p.barcode+")":"")),"","Er is geen totaalprijs of besparing berekend, omdat de gratis databron geen volledig assortiment met reguliere schapprijzen levert."];
+ const blob=new Blob([lines.join("\\n")],{type:"text/plain;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="slim-winkelen-rapport.txt";a.click();URL.revokeObjectURL(a.href);
 };
 document.querySelector("#searchStores").onclick=async()=>{
  const raw=document.querySelector("#postcode").value.trim().toUpperCase().replace(/\\s+/g,""),km=Number(document.querySelector("#radius").value),msg=document.querySelector("#postcodeMsg"),out=document.querySelector("#nearbyStores");
@@ -155,8 +148,9 @@ document.querySelector("#searchDeals").onclick=async()=>{
  if(!q){status.textContent="Vul een productnaam in.";return}
  status.textContent="Aanbiedingen ophalen…";
  try{const r=await fetch("/api/deals?q="+encodeURIComponent(q)),d=await r.json();if(!r.ok)throw Error(d.error||"API-fout");const rows=(d.results||[]).filter(x=>x.promotion_status==="active");
- status.textContent=rows.length?`${rows.length} actieve aanbiedingen gevonden.`:"Geen actieve aanbiedingen gevonden.";
- out.innerHTML=rows.map(x=>`<div class="item"><div><strong>${esc(x.name||"Product")}</strong><div class="prices">${esc(x.retailer||"")} ${x.valid_until?"· t/m "+esc(x.valid_until.slice(0,10)):""}</div><div class="best">${euro(+x.price)} ${x.savings_percentage?`· ${Math.round(x.savings_percentage)}% korting`:""}</div></div></div>`).join("");
+ status.textContent=rows.length?`${rows.length} actuele aanbiedingen gevonden via ${d.source}.`:"Geen actuele aanbiedingen gevonden. Probeer een andere zoekterm.";
+ const retailerNames={"albert-heijn":"Albert Heijn","albert_heijn":"Albert Heijn","jumbo":"Jumbo","lidl":"Lidl","aldi":"Aldi","plus":"PLUS","dirk":"Dirk"};
+ out.innerHTML=rows.map(x=>{const retailer=retailerNames[x.retailer]||String(x.retailer||"Supermarkt");const until=x.valid_until?` · geldig t/m ${esc(String(x.valid_until).slice(0,10))}`:"";const was=Number(x.original_price)>Number(x.price)?` <span class="prices">(was ${euro(x.original_price)})</span>`:"";const pct=Number(x.savings_percentage)>0?` · ${Math.round(x.savings_percentage)}% korting`:"";return `<div class="item"><div><strong>${esc(x.name||"Product")}</strong><div class="prices">${esc(retailer)}${until}</div><div class="best">${euro(x.price)}${was}${pct}</div></div></div>`}).join("");
  }catch(e){status.textContent=e.message+" Start de meegeleverde server; open niet rechtstreeks als HTML-bestand."}
 };
 render();
