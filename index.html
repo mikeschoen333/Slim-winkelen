@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slim Winkelen</title>
+<meta name="theme-color" content="#176b45">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+
+<style>
+:root{--g:#176b45;--mint:#eaf5ee;--ink:#17231c;--muted:#647268;--line:#e1e9e3}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f4;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header{background:var(--g);color:#fff;padding:25px 18px 34px}main{max-width:960px;margin:-18px auto 40px;padding:0 15px}
+h1{margin:0;font-size:29px}h2{font-size:21px;margin:0 0 12px}.sub{color:#e3f2e8;margin:5px 0}
+.panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px;margin:15px 0;box-shadow:0 4px 16px #163a2410}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.stat{background:white;border-radius:13px;padding:13px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:23px;color:var(--g)}
+label{display:block;font-weight:650;margin:9px 0 5px}input,select{width:100%;padding:11px;border:1px solid #cbd8ce;border-radius:10px;font:inherit;background:white}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--g);color:white;font:inherit;font-weight:700;cursor:pointer}button.secondary{background:var(--mint);color:var(--g)}button.danger{background:#fff0ee;color:#a33}button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}.tabs button{flex:1;min-width:100px}.tabs .active{background:var(--g);color:white}.tabs button:not(.active){background:var(--mint);color:var(--g)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.muted,.prices{color:var(--muted);font-size:13px}.best{color:var(--g);font-weight:750}.notice{background:#fff8df;border:1px solid #f1dfa0;border-radius:12px;padding:12px;font-size:13px}
+#video{width:100%;max-height:300px;object-fit:cover;border-radius:12px;background:#111}canvas{display:none}.hidden{display:none!important}.check{display:flex;gap:9px;align-items:center}.check input{width:auto}
+@media(max-width:620px){.stats{grid-template-columns:1fr}.row.mobile{flex-direction:column;align-items:stretch}h1{font-size:25px}}
+</style></head><body>
+<header><h1>🛒 Slim Winkelen</h1><p class="sub">Slim vergelijken. Minder betalen. Meer besparen.</p></header>
+<main>
+<section class="stats">
+<div class="stat"><small>Goedkoopste mandje*</small><strong id="bestTotal">€ 0,00</strong></div>
+<div class="stat"><small>Mogelijke besparing*</small><strong id="saving">€ 0,00</strong></div>
+<div class="stat"><small>Producten op lijst</small><strong id="count">0</strong></div>
+</section>
+<section class="panel">
+<div class="tabs">
+<button class="active" data-tab="list">Boodschappen</button><button data-tab="scan">Barcode scannen</button><button data-tab="compare">Vergelijken</button><button data-tab="report">Besparing</button>
+</div>
+<div id="listTab">
+<h2>Mijn boodschappenlijst</h2>
+<div class="row mobile"><input id="newProduct" placeholder="Product toevoegen"><button id="addProduct">+ Toevoegen</button></div>
+<div id="items"></div>
+</div>
+<div id="scanTab" hidden>
+<h2>📷 Product scannen</h2>
+<p class="muted">Richt de camera op de barcode. Op sommige telefoons werkt scannen alleen via HTTPS of localhost.</p>
+<video id="video" playsinline class="hidden"></video><canvas id="canvas"></canvas>
+<div class="row mobile"><button id="startScan">Start camera</button><button id="stopScan" class="secondary" disabled>Stop camera</button></div>
+<p id="scanStatus" class="muted" aria-live="polite">Of voer de barcode handmatig in.</p>
+<div class="row mobile"><input id="barcodeInput" inputmode="numeric" placeholder="EAN / barcode"><button id="lookupBarcode">Zoek product</button></div>
+<div id="scanResult"></div>
+</div>
+<div id="compareTab" hidden>
+<h2>Prijsvergelijking</h2><div id="storeTotals"></div>
+<p class="muted">De combinatie kiest de laagste voorbeeldprijs per product, exclusief extra reistijd en reiskosten.</p>
+</div>
+<div id="reportTab" hidden>
+<h2>Mijn besparingsrapport</h2>
+<div id="reportSummary"></div>
+<p class="muted">Dit rapport gebruikt de prijzen die in deze demo bij je producten staan. Bewaar of deel het overzicht via de knop hieronder.</p>
+<button id="downloadReport" class="secondary">Download rapport (.txt)</button>
+</div>
+</section>
+<section class="panel">
+<h2>📍 Winkels op postcode</h2>
+<div class="row mobile"><input id="postcode" placeholder="Postcode, bijvoorbeeld 8071 AB" maxlength="7"><select id="radius"><option>5</option><option selected>10</option><option>20</option><option>30</option></select></div>
+<button id="searchStores">Zoek supermarkten</button><p id="postcodeMsg" class="muted" aria-live="polite"></p><div id="nearbyStores"></div>
+</section>
+<section class="panel">
+<h2>Actuele folders en aanbiedingen</h2>
+<p class="muted">Bekijk folders of zoek productaanbiedingen via de gekoppelde server.</p>
+<div class="row mobile"><a href="https://eerste.nl/" target="_blank" rel="noopener"><button class="secondary">Bekijk folders</button></a><input id="dealQuery" placeholder="Zoek aanbieding, bijv. koffie"><button id="searchDeals">Zoek</button></div>
+<p id="dealStatus" class="muted" aria-live="polite"></p><div id="dealResults"></div>
+</section>
+<section class="notice">* Voorbeeldprijzen zijn fictief totdat een echte winkelprijsfeed is aangesloten. Productherkenning gebruikt Open Food Facts; dekking en productgegevens kunnen verschillen. Prijzen worden niet uit de barcode afgeleid.</section>
+</main>
+<script>
+const stores=[{key:"ah",name:"Albert Heijn"},{key:"jumbo",name:"Jumbo"},{key:"lidl",name:"Lidl"}];
+let products=[
+{id:1,name:"Melk 1 liter",barcode:"",ah:1.39,jumbo:1.29,lidl:1.09,done:false},
+{id:2,name:"Brood",barcode:"",ah:2.19,jumbo:1.99,lidl:1.79,done:false},
+{id:3,name:"Eieren 10 stuks",barcode:"",ah:3.29,jumbo:2.99,lidl:2.79,done:false},
+{id:4,name:"Kaas 400 gram",barcode:"",ah:4.49,jumbo:4.29,lidl:3.99,done:false}
+];
+const euro=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(n);
+const totals=()=>Object.fromEntries(stores.map(s=>[s.key,products.reduce((a,p)=>a+p[s.key],0)]));
+const combo=()=>products.reduce((a,p)=>a+Math.min(p.ah,p.jumbo,p.lidl),0);
+const high=()=>products.reduce((a,p)=>a+Math.max(p.ah,p.jumbo,p.lidl),0);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+ document.querySelector("#bestTotal").textContent=euro(combo());
+ document.querySelector("#saving").textContent=euro(Math.max(0,high()-combo()));
+ document.querySelector("#count").textContent=products.length;
+ document.querySelector("#items").innerHTML=products.length?products.map(p=>`<div class="item"><div><label class="check"><input type="checkbox" data-done="${p.id}" ${p.done?"checked":""}><strong>${esc(p.name)}</strong></label><div class="prices">AH ${euro(p.ah)} · Jumbo ${euro(p.jumbo)} · Lidl ${euro(p.lidl)}</div><div class="best">Goedkoopst: ${euro(Math.min(p.ah,p.jumbo,p.lidl))}</div>${p.barcode?`<div class="prices">Barcode: ${esc(p.barcode)}</div>`:""}</div><button class="danger" data-remove="${p.id}">Verwijder</button></div>`).join(""):'<p class="muted">Je lijst is leeg.</p>';
+ document.querySelector("#storeTotals").innerHTML=stores.map(s=>`<div class="item"><strong>${s.name}</strong><strong>${euro(totals()[s.key])}</strong></div>`).join("")+`<div class="item"><strong>Goedkoopste combinatie</strong><strong class="best">${euro(combo())}</strong></div>`;
+ const completed=products.filter(p=>p.done).length;
+ document.querySelector("#reportSummary").innerHTML=`<div class="stats"><div class="stat"><small>Totaal bij AH*</small><strong>${euro(totals().ah)}</strong></div><div class="stat"><small>Goedkoopste combinatie*</small><strong>${euro(combo())}</strong></div><div class="stat"><small>Verschil met duurste mandje*</small><strong>${euro(Math.max(0,high()-combo()))}</strong></div></div><p>Producten: ${products.length} · Afgevinkt: ${completed}</p>`;
+ document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{products=products.filter(p=>p.id!==Number(b.dataset.remove));render()});
+ document.querySelectorAll("[data-done]").forEach(b=>b.onchange=()=>{const p=products.find(x=>x.id===Number(b.dataset.done));if(p)p.done=b.checked;render()});
+}
+function addProduct(name,barcode=""){
+ if(!name)return;
+ products.push({id:Date.now()+Math.floor(Math.random()*1000),name,barcode,ah:2.49,jumbo:2.29,lidl:1.99,done:false});
+ render();
+}
+document.querySelector("#addProduct").onclick=()=>{const e=document.querySelector("#newProduct");addProduct(e.value.trim());e.value=""};
+document.querySelector("#newProduct").addEventListener("keydown",e=>{if(e.key==="Enter")document.querySelector("#addProduct").click()});
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["list","scan","compare","report"].forEach(t=>document.querySelector("#"+t+"Tab").hidden=b.dataset.tab!==t);if(b.dataset.tab!=="scan")stopCamera()});
+let detector=null,stream=null,scanTimer=null,lastCode="";
+const video=document.querySelector("#video"), scanStatus=document.querySelector("#scanStatus");
+async function startCamera(){
+ if(!("BarcodeDetector" in window)){scanStatus.textContent="Deze browser ondersteunt geen ingebouwde barcodescanner. Gebruik de handmatige barcode-invoer hieronder.";return}
+ try{
+  detector=new BarcodeDetector({formats:["ean_13","ean_8","upc_a","upc_e"]});
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+  video.srcObject=stream;video.classList.remove("hidden");await video.play();
+  document.querySelector("#startScan").disabled=true;document.querySelector("#stopScan").disabled=false;
+  scanStatus.textContent="Camera actief. Houd de barcode in beeld.";
+  scanTimer=setInterval(async()=>{try{const codes=await detector.detect(video);if(codes.length&&codes[0].rawValue&&codes[0].rawValue!==lastCode){lastCode=codes[0].rawValue;document.querySelector("#barcodeInput").value=lastCode;await lookupBarcode(lastCode)}}catch(e){}},500);
+ }catch(e){scanStatus.textContent="Camera niet beschikbaar. Geef toestemming of voer de barcode handmatig in."}
+}
+function stopCamera(){if(scanTimer)clearInterval(scanTimer);scanTimer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.add("hidden");document.querySelector("#startScan").disabled=false;document.querySelector("#stopScan").disabled=true}
+document.querySelector("#startScan").onclick=startCamera;document.querySelector("#stopScan").onclick=stopCamera;
+async function lookupBarcode(code){
+ const status=document.querySelector("#scanStatus"),result=document.querySelector("#scanResult");
+ if(!/^[0-9]{8,14}$/.test(code)){status.textContent="Vul een geldige barcode in (8–14 cijfers).";return}
+ status.textContent="Product opzoeken in Open Food Facts…";result.innerHTML="";
+ try{
+  const r=await fetch("https://world.openfoodfacts.org/api/v2/product/"+encodeURIComponent(code)+".json");
+  if(!r.ok)throw new Error("Productdatabase niet bereikbaar");
+  const data=await r.json();
+  if(data.status!==1||!data.product)throw new Error("Barcode niet gevonden. Je kunt de productnaam hieronder handmatig toevoegen.");
+  const p=data.product,name=p.product_name_nl||p.product_name||p.abbreviated_product_name||"Onbekend product";
+  result.innerHTML=`<div class="item"><div><strong>${esc(name)}</strong><div class="prices">${esc(p.brands||"Merk onbekend")} · ${esc(code)}</div></div><button id="addScanned">Toevoegen</button></div>`;
+  document.querySelector("#addScanned").onclick=()=>{addProduct(name,code);status.textContent=name+" toegevoegd aan je boodschappenlijst.";result.innerHTML="";stopCamera()};
+  status.textContent="Product gevonden. Controleer de naam en voeg toe.";
+ }catch(e){status.textContent=e.message;result.innerHTML=`<div class="row mobile"><input id="manualScannedName" placeholder="Productnaam"><button id="addManualScanned">Voeg toe</button></div>`;document.querySelector("#addManualScanned").onclick=()=>{const n=document.querySelector("#manualScannedName").value.trim();if(n){addProduct(n,code);status.textContent=n+" handmatig toegevoegd.";result.innerHTML="";stopCamera()}}}
+}
+document.querySelector("#lookupBarcode").onclick=()=>lookupBarcode(document.querySelector("#barcodeInput").value.trim());
+document.querySelector("#barcodeInput").addEventListener("keydown",e=>{if(e.key==="Enter")document.querySelector("#lookupBarcode").click()});
+document.querySelector("#downloadReport").onclick=()=>{
+ const lines=["Slim Winkelen - besparingsrapport","Datum: "+new Date().toLocaleDateString("nl-NL"),"",...products.map(p=>`${p.name}: AH ${euro(p.ah)}, Jumbo ${euro(p.jumbo)}, Lidl ${euro(p.lidl)}; goedkoopst ${euro(Math.min(p.ah,p.jumbo,p.lidl))}`),"",`Totaal AH: ${euro(totals().ah)}`,`Totaal Jumbo: ${euro(totals().jumbo)}`,`Totaal Lidl: ${euro(totals().lidl)}`,`Goedkoopste combinatie: ${euro(combo())}`,`Potentieel verschil t.o.v. duurste mandje: ${euro(Math.max(0,high()-combo()))}`,"","Let op: voorbeeldprijzen, geen actuele winkeloffertes."];
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([lines.join("\\n")],{type:"text/plain;charset=utf-8"}));a.href=url;a.download="slim-winkelen-rapport.txt";a.click();URL.revokeObjectURL(url);
+};
+document.querySelector("#searchStores").onclick=async()=>{
+ const raw=document.querySelector("#postcode").value.trim().toUpperCase().replace(/\\s+/g,""),km=Number(document.querySelector("#radius").value),msg=document.querySelector("#postcodeMsg"),out=document.querySelector("#nearbyStores");
+ out.innerHTML="";if(!/^[1-9][0-9]{3}[A-Z]{2}$/.test(raw)){msg.textContent="Vul een geldige postcode in, bijvoorbeeld 8071 AB.";return}
+ msg.textContent="Postcode zoeken…";
+ try{
+  const g=await fetch("https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?q="+encodeURIComponent(raw)+"&fq=type:postcode&rows=1").then(r=>r.json());
+  const doc=g.response?.docs?.[0],match=doc?.centroide_ll?.match(/POINT\\(([-\\d.]+)\\s+([-\\d.]+)\\)/);if(!match)throw Error("Postcode niet gevonden");
+  const lat=+match[2],lon=+match[1],query=`[out:json][timeout:25];(node["shop"="supermarket"](around:${km*1000},${lat},${lon});way["shop"="supermarket"](around:${km*1000},${lat},${lon}););out center tags;`;
+  const d=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query)}).then(r=>r.json());
+  const arr=(d.elements||[]).map(e=>{const t=e.tags||{},a=e.lat??e.center?.lat,o=e.lon??e.center?.lon;if(!a||!o)return null;const dl=(a-lat)*Math.PI/180,dn=(o-lon)*Math.PI/180,x=Math.sin(dl/2)**2+Math.cos(lat*Math.PI/180)*Math.cos(a*Math.PI/180)*Math.sin(dn/2)**2;return{name:t.name||t.brand||"Supermarkt",dist:6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)),lat:a,lon:o}}).filter(Boolean).sort((a,b)=>a.dist-b.dist);
+  msg.textContent=arr.length?`${arr.length} winkels gevonden rond ${raw}. Afstanden hemelsbreed.`:"Geen supermarkten gevonden in deze straal.";
+  out.innerHTML=arr.map(s=>`<div class="item"><strong>${esc(s.name)}<div class="prices">${s.dist.toFixed(1)} km</div></strong><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}"><button class="secondary">Kaart</button></a></div>`).join("");
+ }catch(e){msg.textContent="Winkelzoeker tijdelijk niet beschikbaar: "+e.message}
+};
+document.querySelector("#searchDeals").onclick=async()=>{
+ const q=document.querySelector("#dealQuery").value.trim(),status=document.querySelector("#dealStatus"),out=document.querySelector("#dealResults");out.innerHTML="";
+ if(!q){status.textContent="Vul een productnaam in.";return}
+ status.textContent="Aanbiedingen ophalen…";
+ try{const r=await fetch("/api/deals?q="+encodeURIComponent(q)),d=await r.json();if(!r.ok)throw Error(d.error||"API-fout");const rows=(d.results||[]).filter(x=>x.promotion_status==="active");
+ status.textContent=rows.length?`${rows.length} actieve aanbiedingen gevonden.`:"Geen actieve aanbiedingen gevonden.";
+ out.innerHTML=rows.map(x=>`<div class="item"><div><strong>${esc(x.name||"Product")}</strong><div class="prices">${esc(x.retailer||"")} ${x.valid_until?"· t/m "+esc(x.valid_until.slice(0,10)):""}</div><div class="best">${euro(+x.price)} ${x.savings_percentage?`· ${Math.round(x.savings_percentage)}% korting`:""}</div></div></div>`).join("");
+ }catch(e){status.textContent=e.message+" Start de meegeleverde server; open niet rechtstreeks als HTML-bestand."}
+};
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(console.error));
+}
+</script>
+</body></html>
